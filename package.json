@@ -1,0 +1,57 @@
+{
+  "name": "requester-pro",
+  "version": "2.0.3",
+  "author": "Voltaross",
+  "description": "Professional Spotify & Twitch integration for streamers.",
+  "main": "App.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "publish": "electron-builder -p always",
+    "release": "npm version patch && npm run publish"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/voltaross/Requester-PRO.git"
+  },
+  "dependencies": {
+    "@twurple/api": "^7.0.0",
+    "@twurple/auth": "^7.0.0",
+    "@twurple/chat": "^7.0.0",
+    "@twurple/eventsub-ws": "^7.0.0",
+    "electron-updater": "^6.1.7",
+    "express": "^4.18.2",
+    "spotify-web-api-node": "^5.0.2"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.voltaross.requesterpro",
+    "productName": "RequesterPro",
+    "copyright": "Copyright © 2026 Voltaross",
+    "directories": {
+      "output": "dist"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "voltaross",
+        "repo": "Requester-PRO"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "./assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Requester Pro"
+    }
+  }
+}

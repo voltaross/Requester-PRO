@@ -1,0 +1,228 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      :root {
+        --spotify-green: #1db954;
+        --bg-black: #121212;
+        --card-grey: #181818;
+      }
+      body {
+        background: var(--bg-black);
+        color: white;
+        font-family: "Segoe UI", sans-serif;
+        padding: 20px;
+        overflow: hidden;
+      }
+      #now-playing-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        background: #282828;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border-left: 4px solid var(--spotify-green);
+        overflow: hidden;
+      }
+      #album-art {
+        width: 60px;
+        height: 60px;
+        border-radius: 4px;
+        margin-right: 15px;
+        background: #000;
+        object-fit: cover;
+      }
+      .track-info {
+        flex: 1;
+        z-index: 2;
+      }
+      .progress-container {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      #progress-bar {
+        width: 0%;
+        height: 100%;
+        background: var(--spotify-green);
+        transition: width 0.3s linear;
+      }
+      .section {
+        background: var(--card-grey);
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        font-size: 0.7rem;
+        color: #b3b3b3;
+        margin-bottom: 4px;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+      input {
+        width: 100%;
+        background: #121212;
+        border: 1px solid #333;
+        color: white;
+        padding: 8px;
+        border-radius: 4px;
+        margin-bottom: 8px;
+        box-sizing: border-box;
+      }
+      button {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 20px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 5px;
+        transition: 0.2s;
+      }
+      button:hover {
+        opacity: 0.8;
+      }
+      .btn-save {
+        background: #444;
+        color: white;
+      }
+      .btn-twitch {
+        background: #9146ff;
+        color: white;
+        margin-bottom: 10px;
+      }
+      .btn-spotify {
+        background: var(--spotify-green);
+        color: black;
+      }
+      #log {
+        background: #000;
+        height: 130px;
+        overflow-y: auto;
+        padding: 10px;
+        font-family: monospace;
+        font-size: 0.85rem;
+        border: 1px solid #333;
+        margin-top: 10px;
+        color: #bbb;
+      }
+      .uri-tool {
+        font-size: 0.65rem;
+        color: #1db954;
+        cursor: pointer;
+        text-align: right;
+        margin-bottom: 5px;
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="now-playing-card">
+      <img id="album-art" src="https://via.placeholder.com/60" />
+      <div class="track-info">
+        <div id="track-name" style="font-weight: bold">Not Playing</div>
+        <div id="track-artist" style="color: #b3b3b3">Ready...</div>
+      </div>
+      <div class="progress-container"><div id="progress-bar"></div></div>
+    </div>
+    <div
+      id="status"
+      style="
+        font-size: 0.85rem;
+        color: var(--spotify-green);
+        margin-bottom: 15px;
+      "
+    >
+      Status: Initializing...
+    </div>
+    <div class="section">
+      <label>1. Twitch Setup</label>
+      <div
+        class="uri-tool"
+        onclick="copyURI('http://127.0.0.1:8888/twitch-callback')"
+      >
+        Copy Twitch Redirect URI
+      </div>
+      <button class="btn-twitch" onclick="authTwitch()">
+        Connect Twitch Account
+      </button>
+      <label>2. Spotify Setup</label>
+      <div class="uri-tool" onclick="copyURI('http://127.0.0.1:8888/callback')">
+        Copy Spotify Redirect URI
+      </div>
+      <input id="sid" placeholder="Spotify Client ID" />
+      <input id="ssec" type="password" placeholder="Spotify Client Secret" />
+      <button class="btn-save" onclick="saveOnly()">Save Settings</button>
+      <button class="btn-spotify" onclick="authSpotify()">
+        Link Spotify Playback
+      </button>
+    </div>
+    <button
+      class="btn-save"
+      style="background: #333; margin-top: 5px"
+      onclick="copyURI('http://127.0.0.1:8888/overlay')"
+    >
+      📋 Copy OBS Overlay URL
+    </button>
+    <div id="log"></div>
+    <script>
+      const { ipcRenderer } = require("electron");
+      window.onload = () => ipcRenderer.send("request-config");
+      ipcRenderer.on("load-config", (e, config) => {
+        document.getElementById("sid").value = config.s_id || "";
+        document.getElementById("ssec").value = config.s_secret || "";
+      });
+      function authTwitch() {
+        ipcRenderer.send("open-twitch-auth");
+      }
+      function authSpotify() {
+        ipcRenderer.send(
+          "open-spotify-auth",
+          document.getElementById("sid").value,
+        );
+      }
+      function saveOnly() {
+        ipcRenderer.send("save-only", {
+          s_id: document.getElementById("sid").value,
+          s_secret: document.getElementById("ssec").value,
+        });
+      }
+      function copyURI(text) {
+        navigator.clipboard.writeText(text);
+        alert("URL copied!");
+      }
+      ipcRenderer.on("now-playing", (e, data) => {
+        if (data.active && data.name) {
+          document.getElementById("track-name").innerText = data.name;
+          document.getElementById("track-artist").innerText = data.artist;
+          if (data.image) document.getElementById("album-art").src = data.image;
+          if (data.duration > 0) {
+            document.getElementById("progress-bar").style.width =
+              (data.progress / data.duration) * 100 + "%";
+          }
+        } else {
+          document.getElementById("track-name").innerText = "Not Playing";
+          document.getElementById("track-artist").innerText = "Ready...";
+          document.getElementById("progress-bar").style.width = "0%";
+        }
+      });
+      ipcRenderer.on(
+        "status",
+        (e, m) => (document.getElementById("status").innerText = m),
+      );
+
+      // FIXED: Added backslash to escape the dollar sign
+      ipcRenderer.on("log", (e, m) => {
+        const log = document.getElementById("log");
+        log.innerHTML += `<div>${m}</div>`;
+        log.scrollTop = log.scrollHeight;
+      });
+    </script>
+  </body>
+</html>
